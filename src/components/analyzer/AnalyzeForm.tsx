@@ -1,40 +1,73 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { FileText, Loader2, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import {
+  useForm,
+  SubmitHandler,
+} from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import {
+  FileText,
+  Loader2,
+  Sparkles,
+} from "lucide-react";
 
 const analyzeSchema = z.object({
   resumeText: z
     .string()
-    .min(100, "Please enter at least 100 characters of your resume."),
+    .trim()
+    .min(
+      100,
+      "Please enter at least 100 characters of your resume."
+    ),
 
   jobTitle: z
     .string()
+    .trim()
     .min(2, "Please enter the job title."),
 
   company: z
     .string()
+    .trim()
     .optional(),
 
   jobDescription: z
     .string()
-    .min(100, "Please enter at least 100 characters of the job description."),
+    .trim()
+    .min(
+      100,
+      "Please enter at least 100 characters of the job description."
+    ),
 });
 
-type AnalyzeFormData = z.infer<typeof analyzeSchema>;
+type AnalyzeFormData = z.infer<
+  typeof analyzeSchema
+>;
 
-export default function AnalyzeForm() {
+interface AnalyzeFormProps {
+  onSubmit?: (data: AnalyzeFormData) => void;
+}
+
+export default function AnalyzeForm({
+  onSubmit,
+}: AnalyzeFormProps) {
   const router = useRouter();
+
+  const [serverError, setServerError] =
+    useState("");
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: {
+      errors,
+      isSubmitting,
+    },
   } = useForm<AnalyzeFormData>({
     resolver: zodResolver(analyzeSchema),
+
     defaultValues: {
       resumeText: "",
       jobTitle: "",
@@ -43,17 +76,99 @@ export default function AnalyzeForm() {
     },
   });
 
-  async function onSubmit(data: AnalyzeFormData) {
-    console.log("Analysis input:", data);
+  const onFormSubmit: SubmitHandler<
+    AnalyzeFormData
+  > = async (data) => {
+    setServerError("");
 
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      const response = await fetch(
+        "/api/analyze",
+        {
+          method: "POST",
 
-    router.push("/analysis/demo");
-  }
+          headers: {
+            "Content-Type":
+              "application/json",
+          },
+
+          body: JSON.stringify(data),
+        }
+      );
+
+      const result = await response.json();
+
+      if (
+        !response.ok ||
+        !result.success
+      ) {
+        throw new Error(
+          result.error ||
+            "Something went wrong while analyzing your resume."
+        );
+      }
+
+      /*
+       * Temporary storage.
+       *
+       * We will replace this with PostgreSQL
+       * when we build the database phase.
+       */
+      const analysisId =
+        crypto.randomUUID();
+
+      sessionStorage.setItem(
+        `analysis-${analysisId}`,
+        JSON.stringify({
+          id: analysisId,
+
+          resumeText:
+            data.resumeText,
+
+          jobDescription:
+            data.jobDescription,
+
+          jobTitle:
+            data.jobTitle,
+
+          company:
+            data.company || "",
+
+          analysis:
+            result.data,
+        })
+      );
+
+      onSubmit?.(data);
+
+      router.push(
+        `/analysis/${analysisId}`
+      );
+    } catch (error) {
+      console.error(
+        "Analysis error:",
+        error
+      );
+
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : "Unable to analyze your resume. Please try again."
+      );
+    }
+  };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-      {/* Resume */}
+    <form
+      onSubmit={handleSubmit(
+        onFormSubmit
+      )}
+      className="space-y-8"
+    >
+      {/* =========================
+          Resume
+      ========================== */}
+
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
         <div className="mb-6 flex items-start gap-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100">
@@ -66,7 +181,8 @@ export default function AnalyzeForm() {
             </h2>
 
             <p className="mt-1 text-sm text-neutral-500">
-              Paste the text from your current resume.
+              Paste the text from your current
+              resume.
             </p>
           </div>
         </div>
@@ -98,7 +214,10 @@ React, Next.js, JavaScript, Node.js, PostgreSQL`}
         )}
       </section>
 
-      {/* Job */}
+      {/* =========================
+          Job
+      ========================== */}
+
       <section className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8">
         <div className="mb-6 flex items-start gap-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100">
@@ -111,13 +230,15 @@ React, Next.js, JavaScript, Node.js, PostgreSQL`}
             </h2>
 
             <p className="mt-1 text-sm text-neutral-500">
-              Tell us about the position you want to apply for.
+              Tell us about the position you
+              want to apply for.
             </p>
           </div>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          {/* Job title */}
+          {/* Job Title */}
+
           <div>
             <label
               htmlFor="jobTitle"
@@ -141,12 +262,14 @@ React, Next.js, JavaScript, Node.js, PostgreSQL`}
           </div>
 
           {/* Company */}
+
           <div>
             <label
               htmlFor="company"
               className="mb-2 block text-sm font-medium"
             >
               Company
+
               <span className="ml-2 text-neutral-400">
                 Optional
               </span>
@@ -161,7 +284,8 @@ React, Next.js, JavaScript, Node.js, PostgreSQL`}
           </div>
         </div>
 
-        {/* Job description */}
+        {/* Job Description */}
+
         <div className="mt-5">
           <label
             htmlFor="jobDescription"
@@ -172,7 +296,9 @@ React, Next.js, JavaScript, Node.js, PostgreSQL`}
 
           <textarea
             id="jobDescription"
-            {...register("jobDescription")}
+            {...register(
+              "jobDescription"
+            )}
             placeholder={`Paste the complete job description here...
 
 Include:
@@ -187,13 +313,29 @@ Include:
 
           {errors.jobDescription && (
             <p className="mt-2 text-sm text-red-500">
-              {errors.jobDescription.message}
+              {
+                errors.jobDescription
+                  .message
+              }
             </p>
           )}
         </div>
       </section>
 
-      {/* Submit */}
+      {/* =========================
+          Server Error
+      ========================== */}
+
+      {serverError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+          {serverError}
+        </div>
+      )}
+
+      {/* =========================
+          Submit
+      ========================== */}
+
       <div className="flex justify-end">
         <button
           type="submit"
@@ -202,12 +344,17 @@ Include:
         >
           {isSubmitting ? (
             <>
-              <Loader2 size={18} className="animate-spin" />
-              Preparing Analysis...
+              <Loader2
+                size={18}
+                className="animate-spin"
+              />
+
+              Analyzing Resume...
             </>
           ) : (
             <>
               Analyze Resume
+
               <Sparkles size={18} />
             </>
           )}
