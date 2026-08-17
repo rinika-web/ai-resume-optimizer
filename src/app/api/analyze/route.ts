@@ -66,19 +66,49 @@ export async function POST(
       data: analysis,
     });
   } catch (error) {
-    console.error(
-      "Resume analysis error:",
-      error
-    );
+  console.error(
+    "Resume analysis error:",
+    error
+  );
 
+  const status =
+    (error as { status?: number }).status;
+
+  if (status === 503) {
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to analyze the resume.",
+        error:
+          "The AI service is temporarily busy. Please try again in a moment.",
       },
       {
-        status: 500,
+        status: 503,
       }
     );
   }
+
+  if (status === 429) {
+    return NextResponse.json(
+      {
+        success: false,
+        error:
+          "Too many AI requests. Please wait a moment and try again.",
+      },
+      {
+        status: 429,
+      }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Failed to analyze the resume. Please try again.",
+    },
+    {
+      status: 500,
+    }
+  );
+}
 }

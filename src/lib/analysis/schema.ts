@@ -1,96 +1,62 @@
 import { z } from "zod";
 
-/**
- * Category score
- *
- * Represents how well the resume aligns
- * with a specific area of the job.
- */
-export const categoryScoreSchema = z.object({
-  name: z.string(),
-  score: z.number().min(0).max(100),
-});
-
-/**
- * Missing skill / requirement
- */
-export const missingSkillSchema = z.object({
-  name: z.string(),
-
-  importance: z.enum([
-    "required",
-    "preferred",
-  ]),
-
-  reason: z.string(),
-});
-
-/**
- * Keyword
- */
-export const keywordSchema = z.object({
-  name: z.string(),
-  reason: z.string().optional(),
-});
-
-/**
- * Keyword analysis
- */
-export const keywordAnalysisSchema = z.object({
-  matched: z.array(keywordSchema),
-
-  missing: z.array(keywordSchema),
-
-  underrepresented: z.array(keywordSchema),
-});
-
-/**
- * Recommendation
- */
-export const recommendationSchema = z.object({
-  title: z.string(),
-
-  description: z.string(),
-
-  priority: z.enum([
-    "high",
-    "medium",
-    "low",
-  ]),
-});
-
-/**
- * Complete AI resume analysis result
- */
-export const analysisResultSchema = z.object({
-  overallScore: z
-    .number()
-    .min(0)
-    .max(100),
-
+export const analysisSchema = z.object({
   categoryScores: z.array(
-    categoryScoreSchema
+    z.object({
+      name: z.string(),
+      score: z.number().min(0).max(100),
+    })
   ),
 
-  matchedSkills: z.array(
-    z.string()
-  ),
+  matchedSkills: z.array(z.string()),
 
   missingSkills: z.array(
-    missingSkillSchema
+    z.object({
+      name: z.string(),
+      importance: z.enum([
+        "required",
+        "preferred",
+      ]),
+      reason: z.string(),
+    })
   ),
 
-  keywordAnalysis: keywordAnalysisSchema,
+  keywordAnalysis: z.object({
+    matched: z.array(
+      z.object({
+        name: z.string(),
+      })
+    ),
+
+    missing: z.array(
+      z.object({
+        name: z.string(),
+        reason: z.string(),
+      })
+    ),
+
+    underrepresented: z.array(
+      z.object({
+        name: z.string(),
+        reason: z.string(),
+      })
+    ),
+  }),
 
   recommendations: z.array(
-    recommendationSchema
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      priority: z.enum([
+        "high",
+        "medium",
+        "low",
+      ]),
+    })
   ),
 });
 
-/**
- * TypeScript type inferred directly
- * from the Zod schema.
- */
-export type AnalysisResult = z.infer<
-  typeof analysisResultSchema
->;
+export type AnalysisResult =
+  z.infer<typeof analysisSchema> & {
+    overallScore: number;
+  };

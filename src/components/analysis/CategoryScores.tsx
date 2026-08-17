@@ -7,6 +7,16 @@ interface CategoryScoresProps {
   categories: CategoryScore[];
 }
 
+function normalizeScore(score: number) {
+  if (!Number.isFinite(score)) {
+    return 0;
+  }
+
+  return Math.round(
+    Math.min(Math.max(score, 0), 100)
+  );
+}
+
 export default function CategoryScores({
   categories,
 }: CategoryScoresProps) {
@@ -22,14 +32,16 @@ export default function CategoryScores({
         </h2>
 
         <p className="mt-2 text-sm leading-6 text-neutral-500">
-          See how your resume performs across the areas that matter for this
-          position.
+          See how your resume performs across the
+          areas that matter for this position.
         </p>
       </div>
 
       <div className="space-y-7">
         {categories.map((category) => {
-          const score = Math.min(Math.max(category.score, 0), 100);
+          const score = normalizeScore(
+            category.score
+          );
 
           return (
             <div key={category.name}>
