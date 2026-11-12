@@ -317,7 +317,7 @@ ai-resume-optimizer/
 
 Replace the Firebase/Firestore section with:
 
-```markdown
+```
 # 🗃️ Planned Database Structure
 
 The planned data model will use PostgreSQL through Supabase.
